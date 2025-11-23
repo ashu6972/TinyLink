@@ -1,0 +1,81 @@
+<h2 class="mb-3">Dashboard</h2>
+
+<div id="message" class="alert" style="display:none;"></div>
+
+<form id="linkForm" action="/api/links" method="POST" class="p-3 border rounded bg-light">
+<div class="mb-3">
+<label>Long URL</label>
+<input name="longUrl" id="longUrl" class="form-control" required>
+</div>
+<div class="mb-3">
+<label>Custom Code (3-20 characters) - Optional</label>
+<input name="code" id="code" class="form-control" placeholder="Leave empty for auto-generated">
+</div>
+<button type="submit" class="btn btn-primary">Create Link</button>
+</form>
+
+<script>
+document.getElementById('linkForm').addEventListener('submit', async (e) => {
+e.preventDefault();
+const formData = new FormData(e.target);
+const data = {
+longUrl: formData.get('longUrl'),
+code: formData.get('code')
+};
+
+try {
+const res = await fetch('/api/links', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(data)
+});
+const result = await res.json();
+if (res.ok) {
+document.getElementById('message').className = 'alert alert-success';
+document.getElementById('message').textContent = 'Link created successfully!';
+document.getElementById('message').style.display = 'block';
+e.target.reset();
+setTimeout(() => location.reload(), 1000);
+} else {
+document.getElementById('message').className = 'alert alert-danger';
+document.getElementById('message').textContent = result.error || 'Error creating link';
+document.getElementById('message').style.display = 'block';
+}
+} catch (err) {
+document.getElementById('message').className = 'alert alert-danger';
+document.getElementById('message').textContent = 'Network error';
+document.getElementById('message').style.display = 'block';
+}
+});
+</script>
+
+
+<hr>
+
+
+<table class="table table-hover mt-3">
+<thead>
+<tr>
+<th>Code</th>
+<th>URL</th>
+<th>Clicks</th>
+<th>Last Clicked</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody>
+<% links.forEach(link => { %>
+<tr>
+<td><a href="/code/<%= link.code %>"><%= link.code %></a></td>
+<td><%= link.longUrl %></td>
+<td><%= link.clicks %></td>
+<td><%= link.lastClicked ? link.lastClicked.toLocaleString() : '-' %></td>
+<td>
+<form action="/api/links/<%= link.code %>?_method=DELETE" method="POST">
+<button class="btn btn-danger btn-sm">Delete</button>
+</form>
+</td>
+</tr>
+<% }) %>
+</tbody>
+</table>
